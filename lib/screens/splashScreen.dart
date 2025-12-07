@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:ng_property_app/app_utils/helpers/colors.dart';
-import 'package:ng_property_app/app_utils/helpers/images.dart';
-import 'package:ng_property_app/screens/auth/loginScreen.dart';
+
+import '../app_utils/helpers/colors.dart';
+import '../app_utils/helpers/images.dart';
+import 'auth/loginScreen.dart';
 
 class Splashscreen extends StatefulWidget {
   const Splashscreen({super.key});

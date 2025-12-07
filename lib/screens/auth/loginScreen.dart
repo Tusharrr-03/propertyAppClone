@@ -1,11 +1,14 @@
+import 'package:NG.APP.Property/features/core/apiUtils/apiHelper.dart';
+import 'package:NG.APP.Property/screens/auth/verifyOtpScreen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ng_property_app/app_utils/helpers/colors.dart';
-import 'package:ng_property_app/app_utils/helpers/fontFamily.dart';
-import 'package:ng_property_app/app_utils/helpers/images.dart';
-import 'package:ng_property_app/app_utils/helpers/text.dart';
-import 'package:ng_property_app/screens/auth/createUser.dart';
-import 'package:ng_property_app/screens/auth/verifyOtpScreen.dart';
+
+import '../../app_utils/helpers/colors.dart';
+import '../../app_utils/helpers/fontFamily.dart';
+import '../../app_utils/helpers/images.dart';
+import '../../app_utils/helpers/text.dart';
+import '../../features/core/apiUtils/appUrls.dart';
+import 'createUser.dart';
 
 class Loginscreen extends StatefulWidget {
   const Loginscreen({super.key});
@@ -138,6 +141,13 @@ class _LoginscreenState extends State<Loginscreen> {
                           ),
                           backgroundColor: whiteColor,
                         ),
+                      );
+
+                      ApiHelper().postAPI(
+                          url: AppUrls.loginUrl,
+                          params: {
+                            "phone": mobileNumberController.text,
+                          }
                       );
 
                       Navigator.push(

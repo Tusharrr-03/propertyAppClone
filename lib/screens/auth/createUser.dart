@@ -1,6 +1,8 @@
+import 'package:NG.APP.Property/features/core/apiUtils/apiHelper.dart';
+import 'package:NG.APP.Property/features/core/apiUtils/appUrls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ng_property_app/app_utils/helpers/text.dart';
+import 'package:NG.APP.Property/app_utils/helpers/text.dart';
 
 import '../../app_utils/helpers/colors.dart';
 import '../../app_utils/helpers/fontFamily.dart';
@@ -173,7 +175,18 @@ class _CreateuserState extends State<Createuser> {
                       width: double.infinity,
                       child: CommonButton(
                         text: "Create Account",
-                        onPressed: () {},
+                        onPressed: () {
+                          ApiHelper().postAPI(
+                              url: AppUrls.createUserUrl,
+                              params: {
+                                "userName": "${nameController.text}",
+                                "phone": "${phoneController.text}",
+                                "email": "${emailController.text}",
+                                "propertyName": "${propertyNameController.text}",
+                                "passcode" : "Admin@123" // Pass this passcode as the static passcode
+                              }
+                          );
+                        },
                         fontFamily: FontFamily.poppinsBold,
                         fontWeight: FontWeight.w600,
                         textColor: whiteColor,
