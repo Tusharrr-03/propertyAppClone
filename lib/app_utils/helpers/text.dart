@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:ng_property_app/app_utils/helpers/colors.dart';
+import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
 
 Widget text(
     String text, {

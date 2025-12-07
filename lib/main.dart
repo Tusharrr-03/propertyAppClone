@@ -1,5 +1,5 @@
+import 'package:NG.APP.Property/screens/splashScreen.dart';
 import 'package:flutter/material.dart';
-import 'package:ng_property_app/screens/splashScreen.dart';
 
 void main() {
   runApp(const MyApp());

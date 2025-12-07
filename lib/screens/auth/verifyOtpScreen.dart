@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ng_property_app/app_utils/helpers/colors.dart';
-import 'package:ng_property_app/screens/auth/createUser.dart';
+import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
+import 'package:NG.APP.Property/screens/auth/createUser.dart';
 
 import '../../app_utils/helpers/images.dart';
 import '../../app_utils/helpers/text.dart';
+import '../../features/core/apiUtils/apiHelper.dart';
+import '../../features/core/apiUtils/appUrls.dart';
 
 class Verifyotpscreen extends StatelessWidget {
   var mobileNumber;
@@ -135,6 +137,15 @@ class Verifyotpscreen extends StatelessWidget {
                   onTap: () {
                     String finalOtp = otpControllers.map((c) => c.text).join();
                     print(finalOtp);
+
+                    ApiHelper().postAPI(
+                        url: AppUrls.verifyOtpUrl,
+                        params: {
+                          "phone": "$mobileNumber",
+                          "code": "1234",
+                        }
+                    );
+
                     Navigator.push(context, MaterialPageRoute(builder: (_) => Createuser()));
 
                   },
