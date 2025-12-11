@@ -1,8 +1,13 @@
+import 'package:NG.APP.Property/app_utils/helpers/textFormField.dart';
+import 'package:NG.APP.Property/features/core/sharedPrefs/spUtils.dart';
+import 'package:NG.APP.Property/screens/dashBoard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
 import 'package:NG.APP.Property/screens/auth/createUser.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app_utils/helpers/fontFamily.dart';
 import '../../app_utils/helpers/images.dart';
 import '../../app_utils/helpers/text.dart';
 import '../../features/core/apiUtils/apiHelper.dart';
@@ -20,6 +25,18 @@ class Verifyotpscreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: appBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: appBackgroundColor,
+        centerTitle: true,
+        title: text(
+          "Verify OTP",
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          textColor: primaryColor,
+          fontFamily: FontFamily.poppinsBold,
+          isCentered: true,
+        ),
+      ),
       body: Form(
         key: formKey,
         child: Center(
@@ -53,7 +70,6 @@ class Verifyotpscreen extends StatelessWidget {
                 ),
                 SizedBox(height: 10),
 
-
                 Center(
                   child: Text.rich(
                     TextSpan(
@@ -85,29 +101,11 @@ class Verifyotpscreen extends StatelessWidget {
                   children: List.generate(4, (index) {
                     return SizedBox(
                       width: 60,
-                      child: TextFormField(
+                      child: CustomTextFormField(
                         controller: otpControllers[index],
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        cursorColor: primaryColor,
-                        maxLength: 1,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(1),
-                        ],
-                        decoration: InputDecoration(
-                          counterText: "",
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: greyColor),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: primaryColor),
-                          ),
-                        ),
+                        hintText: "",
                         onChanged: (value) {
-                          if (value.isNotEmpty && index < 3) {
+                          if (value!.isNotEmpty && index < 3) {
                             FocusScope.of(context).nextFocus();
                           }
                           if (value.isEmpty && index > 0) {
@@ -120,34 +118,53 @@ class Verifyotpscreen extends StatelessWidget {
                           }
                           return null;
                         },
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(1),
+                        ],
                       ),
-
                     );
                   }),
                 ),
-
                 SizedBox(height: 10),
 
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: (){}, child: text("resend OTP", textColor: primaryColor)),
-                ),
-
                 InkWell(
-                  onTap: () {
+                  onTap: () async {
                     String finalOtp = otpControllers.map((c) => c.text).join();
                     print(finalOtp);
 
-                    ApiHelper().postAPI(
-                        url: AppUrls.verifyOtpUrl,
-                        params: {
-                          "phone": "$mobileNumber",
-                          "code": "1234",
-                        }
+                    final res = await ApiHelper().postAPI(
+                      url: AppUrls.verifyOtpUrl,
+                      params: {
+                        "phone": mobileNumber,
+                        "code": '1234'
+                      },
                     );
 
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => Createuser()));
+                    if (res["accessToken"] != null) {
+                      String token = res["accessToken"];
 
+
+                      await SpUtil.instance.then((sp) {
+                        sp.putString(SpUtil.ACCESS_TOKEN, token);
+                        sp.putBool(SpUtil.IS_LOGGED_IN, true);
+                      });
+                      print("Token saved: $token");
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => DashBoard()),
+                      );
+
+                    } else {
+                      // INVALID OTP message
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("Invalid OTP, please try again."),
+                        ),
+                      );
+                    }
                   },
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 10, horizontal: 20),
@@ -168,6 +185,12 @@ class Verifyotpscreen extends StatelessWidget {
                       isCentered: true,
                     )
                   ),
+                ),
+                SizedBox(height: 10),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: (){}, child: text("resend OTP", textColor: primaryColor)),
                 ),
               ],
             ),

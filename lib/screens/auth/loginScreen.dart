@@ -7,7 +7,9 @@ import '../../app_utils/helpers/colors.dart';
 import '../../app_utils/helpers/fontFamily.dart';
 import '../../app_utils/helpers/images.dart';
 import '../../app_utils/helpers/text.dart';
+import '../../app_utils/helpers/textFormField.dart';
 import '../../features/core/apiUtils/appUrls.dart';
+import '../../features/core/sharedPrefs/spUtils.dart';
 import 'createUser.dart';
 
 class Loginscreen extends StatefulWidget {
@@ -68,9 +70,9 @@ class _LoginscreenState extends State<Loginscreen> {
                 ),
                 SizedBox(height: 10),
 
-                TextFormField(
+                CustomTextFormField(
                   controller: mobileNumberController,
-                  cursorColor: primaryColor,
+                  hintText: "Enter Mobile Number",
                   keyboardType: TextInputType.number,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
@@ -85,45 +87,32 @@ class _LoginscreenState extends State<Loginscreen> {
                     }
                     return null;
                   },
-                  decoration: InputDecoration(
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(21),
-                      borderSide: BorderSide(color: greyColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(21),
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                    hintText: "Enter Mobile Number",
-                    hintStyle: TextStyle(color: greyColor, fontSize: 14),
-
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            AppImages.indiaPng,
-                            width: 22,
-                            height: 22,
+                  prefix: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          AppImages.indiaPng,
+                          width: 22,
+                          height: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          "+91",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
                           ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            "+91",
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
                 SizedBox(height: 10),
 
                 InkWell(
-                  onTap: () {
+                  onTap: () async {
                     final isValid = formKey.currentState?.validate() ?? false;
 
                     if (isValid) {
@@ -143,21 +132,44 @@ class _LoginscreenState extends State<Loginscreen> {
                         ),
                       );
 
-                      ApiHelper().postAPI(
+                      final res = await ApiHelper().postAPI(
                           url: AppUrls.loginUrl,
                           params: {
                             "phone": mobileNumberController.text,
                           }
                       );
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => Verifyotpscreen(
-                            mobileNumber: mobileNumberController.text,
+                      if(res['phone'] != null){
+                        String phone = res['phone'];
+
+                        await SpUtil.instance.then((sp) {
+                          sp.putString(SpUtil.USERPHONE, phone);
+                          sp.putBool(SpUtil.IS_LOGGED_IN, true);
+                        });
+                      }
+
+                      if(res["message"] == 'OTP sent'){
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => Verifyotpscreen(
+                              mobileNumber: mobileNumberController.text,
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      } else{
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: text(
+                              "Invalid Mobile Number",
+                              isCentered: true,
+                              textColor: primaryColor,
+                              fontFamily: FontFamily.poppinsMedium
+                            ),
+                            backgroundColor: whiteColor,
+                          ),
+                        );
+                      }
                     }
                   },
                   child: Container(
