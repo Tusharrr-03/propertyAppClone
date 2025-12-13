@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../sharedPrefs/spUtils.dart';
 import 'exceptionClass.dart';
 
 class ApiHelper {
@@ -19,15 +21,21 @@ class ApiHelper {
     mHeaders['Content-Type'] = 'application/json';
 
     if (!isAuth) {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String token = prefs.getString('token') ?? '';
-      mHeaders['Authorization'] = 'Bearer $token';
-      print("Token: $token");
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+
+      if (token != null && token.isNotEmpty) {
+        mHeaders['Authorization'] = 'Bearer $token';
+      }
     }
+
+    debugPrint("POST URL => $url");
+    debugPrint("POST HEADERS => $mHeaders");
 
     try {
       var res = await http.get(Uri.parse(url), headers: mHeaders);
-      print("GET Response: ${res.body}");
+      debugPrint("POST STATUS => ${res.statusCode}");
+      debugPrint("POST RESPONSE => ${res.body}");
       return returnResponse(res);
     } on SocketException catch (e) {
       throw NoInternetException(errorMessage: e.toString());
@@ -44,28 +52,37 @@ class ApiHelper {
     bool isAuth = false,
   }) async {
 
-    // Initialize headers safely
     mHeaders ??= {};
     mHeaders['Content-Type'] = 'application/json';
 
     if (!isAuth) {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String token = prefs.getString('token') ?? '';
-      mHeaders['Authorization'] = 'Bearer $token';
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+
+      if (token != null && token.isNotEmpty) {
+        mHeaders['Authorization'] = 'Bearer $token';
+      }
     }
 
+    debugPrint("POST URL => $url");
+    debugPrint("POST HEADERS => $mHeaders");
+    debugPrint("POST BODY => ${jsonEncode(params)}");
+
     try {
-      var res = await http.post(
+      final res = await http.post(
         Uri.parse(url),
-        body: params != null ? jsonEncode(params) : null,
         headers: mHeaders,
+        body: params != null ? jsonEncode(params) : null,
       );
-      print("POST Response: ${res.body}");
+
+      debugPrint("POST STATUS => ${res.statusCode}");
+      debugPrint("POST RESPONSE => ${res.body}");
+
       return returnResponse(res);
     } on SocketException catch (e) {
       throw NoInternetException(errorMessage: e.toString());
     } catch (e) {
-      throw (e.toString());
+      throw Exception(e.toString());
     }
   }
 

@@ -1,17 +1,16 @@
-import 'dart:convert';
-import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
-import 'package:NG.APP.Property/app_utils/helpers/textFormField.dart';
-import 'package:NG.APP.Property/app_utils/widgets/tabViewBrnach.dart';
-import 'package:NG.APP.Property/features/core/apiUtils/apiHelper.dart';
-import 'package:NG.APP.Property/features/core/apiUtils/appUrls.dart';
-import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+/*import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
+import 'package:NG.APP.Property/app_utils/helpers/text.dart';
+import 'package:NG.APP.Property/app_utils/helpers/fontFamily.dart';
+import 'package:NG.APP.Property/app_utils/widgets/tabViewBrnach.dart';
 
-import '../../app_utils/helpers/fontFamily.dart';
-import '../../app_utils/helpers/text.dart';
-import '../../features/core/sharedPrefs/spUtils.dart';
+import 'package:NG.APP.Property/features/core/apiUtils/apiHelper.dart';
+import 'package:NG.APP.Property/features/core/apiUtils/appUrls.dart';
+import 'package:NG.APP.Property/features/core/sharedPrefs/spUtils.dart';
+
+import '../../features/core/apiUtils/masterClass.dart';
 
 class CreateBranchScreen extends StatefulWidget {
   const CreateBranchScreen({super.key});
@@ -21,96 +20,37 @@ class CreateBranchScreen extends StatefulWidget {
 }
 
 class _CreateBranchScreenState extends State<CreateBranchScreen> {
-  var residentialController = TextEditingController();
-  var locationController = TextEditingController();
-  var addressController = TextEditingController();
-  var phoneController = TextEditingController();
-  var floorController = TextEditingController();
-  var blockController = TextEditingController();
+  /// Controllers
+  final residentialController = TextEditingController();
+  final locationController = TextEditingController();
+  final addressController = TextEditingController();
+  final phoneController = TextEditingController();
+  final floorController = TextEditingController();
+  final blockController = TextEditingController();
 
-  //blank list for blocks
-
-
+  /// Dropdown data
   List<Map<String, dynamic>> cityList = [];
+  List<Map<String, dynamic>> propertyTypeList = [];
+
   String? selectedCity;
+  String? selectedPropertyType;
 
   bool isCityLoading = true;
-  bool isChecked = false;
-
-  List<Map<String, dynamic>> propertyTypeList = [];
-  String? selectedPropertyType;
   bool isPropertyTypeLoading = true;
 
 
-  Future<void> fetchCities() async {
-    try {
-      final res = await http.get(
-        Uri.parse(
-          "http://124.123.40.6/api/Shared/GetAppConfiguration?configurationType=city",
-        ),
-      );
-      print("API Status Code: ${res.statusCode}");
-      print("API Response Body: ${res.body}");
-
-
-
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-
-        setState(() {
-          cityList = List<Map<String, dynamic>>.from(
-              data.map((e) => {
-                "id": e["id"],
-                "value": e["value"],}),);
-
-          isCityLoading = false;
-
-        });
-      } else {
-        setState(() => isCityLoading = false);
-      }
-    } catch (e) {
-      print("City API Error: $e");
-      setState(() => isCityLoading = false);
-    }
-  }
-
-  Future<void> fetchPropertyTypes() async {
-    try {
-      final res = await http.get(
-        Uri.parse("http://124.123.40.6/api/Shared/GetAppConfiguration?configurationType=pg_hostel_type"),
-      );
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        setState(() {
-          propertyTypeList = List<Map<String, dynamic>>.from(
-            data.map((e) => {
-              "id": e["id"],
-              "value": e["value"], // PG/Hostel, Residential
-            }),
-          );
-          selectedPropertyType = null; // start with "Select Type"
-          isPropertyTypeLoading = false;
-        });
-      } else {
-        setState(() => isPropertyTypeLoading = false);
-      }
-    } catch (e) {
-      print("Property Type API Error: $e");
-      setState(() => isPropertyTypeLoading = false);
-    }
-  }
-
-
+  /// Multiple Blocks
   List<Map<String, dynamic>> blocks = [];
+  List<Map<String, dynamic>> propertyTypeTabs = [];
 
   void addBlock() {
     if (blockController.text.isEmpty || floorController.text.isEmpty) return;
 
     setState(() {
       blocks.add({
-        "name": blockController.text.trim(),
-        "floors": floorController.text.trim(),
+        "blockname": blockController.text.trim(),
+        "sequenceno": blocks.length + 1,
+        "nooffloors": floorController.text.trim(),
       });
     });
 
@@ -118,11 +58,64 @@ class _CreateBranchScreenState extends State<CreateBranchScreen> {
     floorController.clear();
   }
 
+  void removeBlock(int index) {
+    setState(() {
+      blocks.removeAt(index);
+    });
+  }
+
+  Future<void> loadMasters() async {
+    cityList = await MasterService.fetchCities();
+    propertyTypeList = await MasterService.fetchPgHostelTypes();
+    propertyTypeTabs = await MasterService.fetchPropertyTypes();
+
+    setState(() {
+      isCityLoading = false;
+      isPropertyTypeLoading = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    fetchCities();
-    fetchPropertyTypes();
+    loadMasters();
+  }
+
+
+  Future<void> createBranch({
+    required int propertyType,
+    required int pgHostelType,
+    required List<Map<String, dynamic>> blocks,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+    print("Token : $token");
+
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+
+    await ApiHelper().postAPI(
+      url: AppUrls.createBranchUrl,
+      mHeaders: headers,
+      params: {
+        "propertybranchname": residentialController.text.trim(),
+        "phone": phoneController.text.trim(),
+        "citysk": cityList.firstWhere(
+              (c) => c["value"] == selectedCity,
+          orElse: () => {"id": null},
+        )["id"],
+        "propertybranchaddress": addressController.text.trim(),
+        "propertybranchlocation": locationController.text.trim(),
+        "propertytype": propertyType,
+        "pghosteltype": pgHostelType,
+        "propertybranchblock": blocks.map((b) => {
+          "blockname": b["name"],
+          "nooffloors": b["floors"],
+        }).toList(),
+      },
+    );
   }
 
   @override
@@ -148,134 +141,76 @@ class _CreateBranchScreenState extends State<CreateBranchScreen> {
             indicatorColor: primaryColor,
             tabs: [
               Tab(text: "Residential"),
-              Tab(text: "PG/ Hostel"),
+              Tab(text: "PG / Hostel"),
             ],
           ),
         ),
 
-        // TAB VIEW
         body: TabBarView(
           children: [
+
             SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: BranchForm(
-                    residentialController: residentialController,
-                    locationController: locationController,
-                    addressController: addressController,
-                    phoneController: phoneController,
-                    blockController: blockController,
-                    floorController: floorController,
-                    buttonTitle: "Save Residential",
-                    cityList: cityList,
-                    selectedCity: selectedCity,
-                    isCityLoading: isCityLoading,
-                    onCityChanged: (value) {
-                      setState(() {
-                        selectedCity = value;
-                      });
-                    },
-                    onPressed: () async {
-                      final prefs = await SharedPreferences.getInstance();
+              padding: const EdgeInsets.all(24),
+              child: BranchForm(
+                residentialController: residentialController,
+                locationController: locationController,
+                addressController: addressController,
+                phoneController: phoneController,
+                blockController: blockController,
+                floorController: floorController,
+                cityList: cityList,
+                selectedCity: selectedCity,
+                isCityLoading: isCityLoading,
+                buttonTitle: "Save Residential",
 
-                      final token = prefs.getString( SpUtil.ACCESS_TOKEN);
-                      final mHeaders = {
-                        'Content-Type': 'application/json',
-                        if (token != null) 'Authorization': 'Bearer $token',
-                      };
+                onCityChanged: (val) {
+                  setState(() => selectedCity = val);
+                },
 
-                      // Hit API
-                      ApiHelper().postAPI(
-                        url: AppUrls.createBranchUrl,
-                        mHeaders: mHeaders,
-                        params: {
-                          "propertybranchname": residentialController.text.trim(),
-                          "phone": phoneController.text.trim(),
-                          "citysk": cityList.firstWhere(
-                                (c) => c["value"] == selectedCity,
-                            orElse: () => {"id": null},
-                          )["id"],
-                          "propertybranchaddress": addressController.text.trim(),
-                          "propertytype": 38,
-                          "pghosteltype": 0,
-                          "propertybranchlocation": "santhnagar",
-                          "propertybranchblock": [
-                            {
-                              "blockname": blockController.text.trim(),
-                              "sequenceno": 1,
-                              "nooffloors": floorController.text.trim()
-                            }
-                          ]
-
-                        },
-                      );
-                    },
-                ),
+                onPressed: (blocks) {
+                  createBranch(
+                    propertyType: 38,
+                    pgHostelType: 0,
+                    blocks: blocks,
+                  );
+                },
               ),
             ),
 
-            // SECOND TAB
-            SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: BranchForm(
-                  residentialController: residentialController,
-                  locationController: locationController,
-                  addressController: addressController,
-                  phoneController: phoneController,
-                  blockController: blockController,
-                  floorController: floorController,
-                  buttonTitle: "Save PG/Hostel",
-                  cityList: cityList,
-                  selectedCity: selectedCity,
-                  isCityLoading: isCityLoading,
-                  showHostelDropdown: true,
-                  propertyTypeList: propertyTypeList,
-                  selectedPropertyType: selectedPropertyType,
-                  isPropertyTypeLoading: isPropertyTypeLoading,
-                  onPropertyTypeChanged: (value) {
-                    setState(() {
-                      selectedPropertyType = value;
-                    });
-                  },
-                  onCityChanged: (value) {
-                    setState(() {
-                      selectedCity = value;
-                    });
-                  },
-                  onPressed: ()async {
-                    final prefs = await SharedPreferences.getInstance();
-                    final token = prefs.getString(SpUtil.ACCESS_TOKEN);
-                    final mHeaders = {
-                      'Content-Type': 'application/json',
-                      if (token != null) 'Authorization': 'Bearer $token',
-                    };
-                    ApiHelper().postAPI(
-                      url: AppUrls.createBranchUrl,
-                      mHeaders: mHeaders,
-                      params: {
-                        "propertybranchname": residentialController.text.trim(),
-                        "phone": phoneController.text.trim(),
-                        "citysk": cityList.firstWhere(
-                              (c) => c["value"] == selectedCity,
-                          orElse: () => {"id": null},
-                        )["id"],
-                        "propertybranchaddress": addressController.text.trim(),
-                        "propertytype": 38, // PG/Hostel ID
-                        "pghosteltype": selectedPropertyType, // dynamic type
-                        "propertybranchlocation": locationController.text.trim(),
-                        "propertybranchblock": [
-                          {
-                            "blockname": blockController.text.trim(),
-                            "sequenceno": 1,
-                            "nooffloors": floorController.text.trim()
-                          }
-                        ]
-                      },
-                    );
-                  },
 
-                ),
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: BranchForm(
+                residentialController: residentialController,
+                locationController: locationController,
+                addressController: addressController,
+                phoneController: phoneController,
+                blockController: blockController,
+                floorController: floorController,
+                cityList: cityList,
+                selectedCity: selectedCity,
+                isCityLoading: isCityLoading,
+                showHostelDropdown: true,
+                propertyTypeList: propertyTypeList,
+                selectedPropertyType: int.parse(selectedPropertyType ?? "0"),
+                isPropertyTypeLoading: isPropertyTypeLoading,
+                buttonTitle: "Save PG / Hostel",
+
+                onCityChanged: (val) {
+                  setState(() => selectedCity = val);
+                },
+
+                onPropertyTypeChanged: (val) {
+                  setState(() => selectedPropertyType = val);
+                },
+
+                onPressed: (blocks) {
+                  createBranch(
+                    propertyType: 38,
+                    pgHostelType: int.parse(selectedPropertyType ?? "0"),
+                    blocks: blocks,
+                  );
+                },
               ),
             ),
           ],
@@ -283,4 +218,204 @@ class _CreateBranchScreenState extends State<CreateBranchScreen> {
       ),
     );
   }
+}*/
+
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
+import 'package:NG.APP.Property/app_utils/helpers/text.dart';
+import 'package:NG.APP.Property/app_utils/helpers/fontFamily.dart';
+
+import 'package:NG.APP.Property/features/core/apiUtils/apiHelper.dart';
+import 'package:NG.APP.Property/features/core/apiUtils/appUrls.dart';
+import 'package:NG.APP.Property/features/core/sharedPrefs/spUtils.dart';
+
+import '../../features/core/apiUtils/masterClass.dart';
+import '../../app_utils/widgets/tabViewBrnach.dart';
+
+class CreateBranchScreen extends StatefulWidget {
+  const CreateBranchScreen({super.key});
+
+  @override
+  State<CreateBranchScreen> createState() => _CreateBranchScreenState();
 }
+
+class _CreateBranchScreenState extends State<CreateBranchScreen> {
+  /// Controllers
+  final residentialController = TextEditingController();
+  final locationController = TextEditingController();
+  final addressController = TextEditingController();
+  final phoneController = TextEditingController();
+  final floorController = TextEditingController();
+  final blockController = TextEditingController();
+
+  /// Masters
+  List<Map<String, dynamic>> cityList = [];
+  List<Map<String, dynamic>> propertyTypeTabs = []; // PG / Residential
+  List<Map<String, dynamic>> pgHostelTypeList = []; // Boys / Girls / Co Living
+
+  String? selectedCity;
+  int? selectedPgTypeId;
+
+  bool isCityLoading = true;
+  bool isLoading = true;
+
+  /// Blocks
+  List<Map<String, dynamic>> blocks = [];
+
+  void addBlock() {
+    if (blockController.text.isEmpty || floorController.text.isEmpty) return;
+
+    setState(() {
+      blocks.add({
+        "blockname": blockController.text.trim(),
+        "nooffloors": floorController.text.trim(),
+      });
+    });
+
+    blockController.clear();
+    floorController.clear();
+  }
+
+  void removeBlock(int index) {
+    setState(() {
+      blocks.removeAt(index);
+    });
+  }
+
+  /// Load all masters
+  Future<void> loadMasters() async {
+    cityList = await MasterService.fetchCities();
+    propertyTypeTabs = await MasterService.fetchPropertyTypes();
+    pgHostelTypeList = await MasterService.fetchPgHostelTypes();
+
+    setState(() {
+      isCityLoading = false;
+      isLoading = false;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadMasters();
+  }
+
+  /// Create Branch API
+  Future<void> createBranch({
+    required int propertyType,
+    required int pgHostelType,
+    required List<Map<String, dynamic>> blocks,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+
+    await ApiHelper().postAPI(
+      url: AppUrls.createBranchUrl,
+      mHeaders: headers,
+      params: {
+        "propertybranchname": residentialController.text.trim(),
+        "phone": phoneController.text.trim(),
+        "citysk": cityList.firstWhere(
+              (c) => c["value"] == selectedCity,
+          orElse: () => {"id": null},
+        )["id"],
+        "propertybranchaddress": addressController.text.trim(),
+        "propertybranchlocation": locationController.text.trim(),
+        "propertytype": propertyType, // PG / Residential
+        "pghosteltype": pgHostelType, // ONLY PG
+        "propertybranchblock": blocks,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return DefaultTabController(
+      length: propertyTypeTabs.length,
+      child: Scaffold(
+        backgroundColor: appBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: appBackgroundColor,
+          centerTitle: true,
+          title: text(
+            "Create Branch",
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            textColor: primaryColor,
+            fontFamily: FontFamily.poppinsBold,
+          ),
+          bottom: TabBar(
+            indicatorColor: primaryColor,
+            labelColor: primaryColor,
+            unselectedLabelColor: Colors.grey,
+            tabs: propertyTypeTabs
+                .map((type) => Tab(text: type['value']))
+                .toList(),
+          ),
+        ),
+        body: TabBarView(
+          children: propertyTypeTabs.map((type) {
+            final bool isPg =
+            type['value'].toString().toLowerCase().contains("pg");
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: BranchForm(
+                residentialController: residentialController,
+                locationController: locationController,
+                addressController: addressController,
+                phoneController: phoneController,
+                blockController: blockController,
+                floorController: floorController,
+
+                cityList: cityList,
+                selectedCity: selectedCity,
+                isCityLoading: isCityLoading,
+
+                // PG dropdown WILL SHOW
+                showHostelDropdown: isPg,
+                propertyTypeList: pgHostelTypeList,
+                selectedPropertyType: selectedPgTypeId,
+
+                buttonTitle:
+                isPg ? "Save PG / Hostel" : "Save Residential",
+
+                onCityChanged: (val) {
+                  setState(() => selectedCity = val);
+                },
+
+                onPropertyTypeChanged: (val) {
+                  setState(() => selectedPgTypeId = int.parse(val.toString()));
+                },
+
+                onPressed: (blocks) {
+                  createBranch(
+                    propertyType: type['id'],
+                    pgHostelType: isPg ? selectedPgTypeId ?? 0 : 0,
+                    blocks: blocks,
+                  );
+                },
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+}
+
+

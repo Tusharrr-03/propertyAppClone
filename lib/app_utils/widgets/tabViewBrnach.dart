@@ -16,7 +16,7 @@ class BranchForm extends StatefulWidget {
   final List<Map<String, dynamic>> cityList;
   final String? selectedCity;
   final List<Map<String, dynamic>> propertyTypeList;
-  final String? selectedPropertyType;
+  final int? selectedPropertyType;
   final bool isPropertyTypeLoading;
   final ValueChanged<String?>? onPropertyTypeChanged;
 
@@ -28,7 +28,7 @@ class BranchForm extends StatefulWidget {
   final bool showCityDropdown;
   final bool showHostelDropdown; // PG/Hostel
   final bool showImagesButton;
-  final VoidCallback? onPressed;
+  final Function(List<Map<String, dynamic>> blocks)? onPressed;
 
   const BranchForm({
     super.key,
@@ -118,29 +118,25 @@ class _BranchFormState extends State<BranchForm> {
             const SizedBox(height: 10),
             widget.isPropertyTypeLoading
                 ? const CircularProgressIndicator()
-                : DropdownButtonFormField<String>(
+                : DropdownButtonFormField<int>(
               value: widget.selectedPropertyType,
-              decoration: InputDecoration(
-                labelText: "Select Type",
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
               items: [
-                const DropdownMenuItem<String>(
-                  value: null,
+                const DropdownMenuItem<int>(
+                  value: 0,
                   child: Text("Select Type"),
                 ),
                 ...widget.propertyTypeList.map((type) {
-                  return DropdownMenuItem<String>(
-                    value: type['value'],
+                  return DropdownMenuItem<int>(
+                    value: type['id'],
                     child: Text(type['value']),
                   );
                 }).toList(),
               ],
-              onChanged: widget.onPropertyTypeChanged,
-              validator: (value) => value == null ? "Type is required" : null,
+              onChanged: (val) {
+                widget.onPropertyTypeChanged!(val.toString());
+              },
             ),
+
             const SizedBox(height: 15),
           ],
 
@@ -393,7 +389,11 @@ class _BranchFormState extends State<BranchForm> {
             width: double.infinity,
             child: CommonButton(
               text: "${widget.buttonTitle}",
-              onPressed: widget.onPressed ?? () {},
+              onPressed: () {
+                if (widget.onPressed != null) {
+                  widget.onPressed!(blocks); // 🔥 BLOCKS SENT TO PARENT
+                }
+              },
               fontFamily: FontFamily.poppinsBold,
               fontWeight: FontWeight.w600,
               color: primaryColor,
