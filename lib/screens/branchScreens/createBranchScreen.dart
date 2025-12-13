@@ -167,34 +167,13 @@ class _CreateBranchScreenState extends State<CreateBranchScreen> {
                   setState(() => selectedCity = val);
                 },
 
-
-                      // Hit API
-                      ApiHelper().postAPI(
-                        url: AppUrls.createBranchUrl,
-                        mHeaders: mHeaders,
-                        params: {
-                          "propertybranchname": residentialController.text.trim(),
-                          "phone": phoneController.text.trim(),
-                          "citysk": cityList.firstWhere(
-                                (c) => c["value"] == selectedCity,
-                            orElse: () => {"id": null},
-                          )["id"],
-                          "propertybranchaddress": addressController.text.trim(),
-                          "propertytype": 38,
-                          "pghosteltype": 0,
-                          "propertybranchlocation": "santhnagar",
-                          "propertybranchblock": [
-                            {
-                              "blockname": blockController.text.trim(),
-                              "sequenceno": 1,
-                              "nooffloors": floorController.text.trim()
-                            }
-                          ]
-
-                        },
-                      );
-                    },
-                ),
+                onPressed: (blocks) {
+                  createBranch(
+                    propertyType: 38,
+                    pgHostelType: 0,
+                    blocks: blocks,
+                  );
+                },
               ),
             ),
 

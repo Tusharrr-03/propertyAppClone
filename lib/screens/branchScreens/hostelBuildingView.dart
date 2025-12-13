@@ -16,7 +16,6 @@ class Room {
   Room({required this.name, required this.beds, required this.status,required this.statusType});
 }
 
-
 class Floor {
   final String floorName;
   final List<Room> rooms;
