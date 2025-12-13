@@ -13,15 +13,22 @@ class BranchForm extends StatefulWidget {
   final TextEditingController blockController;
   final TextEditingController floorController;
   final String buttonTitle;
-
-  final List<String> cityList;
+  final List<Map<String, dynamic>> cityList;
   final String? selectedCity;
+  final List<Map<String, dynamic>> propertyTypeList;
+  final int? selectedPropertyType;
+  final bool isPropertyTypeLoading;
+  final ValueChanged<String?>? onPropertyTypeChanged;
+
+
+
   final bool isCityLoading;
   final ValueChanged<String?> onCityChanged;
 
   final bool showCityDropdown;
   final bool showHostelDropdown; // PG/Hostel
   final bool showImagesButton;
+  final Function(List<Map<String, dynamic>> blocks)? onPressed;
 
   const BranchForm({
     super.key,
@@ -38,9 +45,16 @@ class BranchForm extends StatefulWidget {
     required this.isCityLoading,
     required this.onCityChanged,
 
+    this.propertyTypeList = const [],
+    this.selectedPropertyType,
+    this.isPropertyTypeLoading = false,
+    this.onPropertyTypeChanged,
+
+
     this.showCityDropdown = true,
     this.showImagesButton = false,
     this.showHostelDropdown = false,
+    this.onPressed,
   });
 
   @override
@@ -74,9 +88,9 @@ class _BranchFormState extends State<BranchForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Residential Name
+          // Dynamic Name Label Residential and Pg/Hostel Name
           text(
-            "Residential Name",
+            widget.showHostelDropdown ? "PG / Hostel Name" : "Residential Name",
             fontFamily: FontFamily.poppinsBold,
             fontWeight: FontWeight.w600,
           ),
@@ -84,6 +98,13 @@ class _BranchFormState extends State<BranchForm> {
           CustomTextFormField(
             controller: widget.residentialController,
             keyboardType: TextInputType.text,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return "Residential name is required";
+              }
+              return null;
+            },
+
           ),
           const SizedBox(height: 15),
 
@@ -95,21 +116,27 @@ class _BranchFormState extends State<BranchForm> {
               fontWeight: FontWeight.w600,
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField(
-              decoration: InputDecoration(
-                labelText: "Select Type",
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              value: hostelType,
+            widget.isPropertyTypeLoading
+                ? const CircularProgressIndicator()
+                : DropdownButtonFormField<int>(
+              value: widget.selectedPropertyType,
               items: [
-                "Boys",
-                "Girls",
-                "Co-living",
-              ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-              onChanged: (v) => setState(() => hostelType = v),
+                const DropdownMenuItem<int>(
+                  value: 0,
+                  child: Text("Select Type"),
+                ),
+                ...widget.propertyTypeList.map((type) {
+                  return DropdownMenuItem<int>(
+                    value: type['id'],
+                    child: Text(type['value']),
+                  );
+                }).toList(),
+              ],
+              onChanged: (val) {
+                widget.onPropertyTypeChanged!(val.toString());
+              },
             ),
+
             const SizedBox(height: 15),
           ],
 
@@ -132,13 +159,20 @@ class _BranchFormState extends State<BranchForm> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              items: widget.cityList.map((city) {
-                return DropdownMenuItem(
-                  value: city,
-                  child: Text(city),
-                );
-              }).toList(),
+              items: [
+                const DropdownMenuItem<String>(
+                  value: null,
+                  child: Text("Select City"),
+                ),
+                ...widget.cityList.map((city) {
+                  return DropdownMenuItem<String>(
+                    value: city['value'],
+                    child: Text(city['value']),
+                  );
+                }).toList(),
+              ],
               onChanged: widget.onCityChanged,
+              validator: (value) => value == null ? "City is required" : null,
             ),
             const SizedBox(height: 15),
           ],
@@ -153,6 +187,12 @@ class _BranchFormState extends State<BranchForm> {
           CustomTextFormField(
             controller: widget.locationController,
             keyboardType: TextInputType.text,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return "Location is required";
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 15),
 
@@ -167,6 +207,15 @@ class _BranchFormState extends State<BranchForm> {
             controller: widget.addressController,
             keyboardType: TextInputType.text,
             maxLines: 3,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return "Address is required";
+              }
+              if (value.trim().length < 10) {
+                return "Address must be at least 10 characters";
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 15),
 
@@ -180,6 +229,18 @@ class _BranchFormState extends State<BranchForm> {
           CustomTextFormField(
             controller: widget.phoneController,
             keyboardType: TextInputType.number,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return "Phone number is required";
+              }
+              if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                return "Phone must contain only digits";
+              }
+              if (value.length != 10) {
+                return "Phone number must be 10 digits";
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 15),
 
@@ -277,6 +338,16 @@ class _BranchFormState extends State<BranchForm> {
                         child: CustomTextFormField(
                           controller: widget.blockController,
                           hintText: "Block Name",
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return "Floors are required";
+                            }
+                            final floors = int.tryParse(value);
+                            if (floors == null || floors <= 0) {
+                              return "Enter a valid Number of floors";
+                            }
+                            return null;
+                          },
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -318,7 +389,11 @@ class _BranchFormState extends State<BranchForm> {
             width: double.infinity,
             child: CommonButton(
               text: "${widget.buttonTitle}",
-              onPressed: () {},
+              onPressed: () {
+                if (widget.onPressed != null) {
+                  widget.onPressed!(blocks); // 🔥 BLOCKS SENT TO PARENT
+                }
+              },
               fontFamily: FontFamily.poppinsBold,
               fontWeight: FontWeight.w600,
               color: primaryColor,
