@@ -82,7 +82,7 @@ class ApiHelper {
     } on SocketException catch (e) {
       throw NoInternetException(errorMessage: e.toString());
     } catch (e) {
-      throw Exception(e.toString());
+      throw (e.toString()); 
     }
   }
 
