@@ -1,6 +1,7 @@
 import 'package:NG.APP.Property/app_utils/helpers/textFormField.dart';
 import 'package:NG.APP.Property/features/core/sharedPrefs/spUtils.dart';
-import 'package:NG.APP.Property/screens/dashBoard.dart';
+import 'package:NG.APP.Property/screens/bottomNavigation/dashBoard.dart';
+import 'package:NG.APP.Property/screens/navDashBoard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
@@ -26,6 +27,7 @@ class Verifyotpscreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: appBackgroundColor,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: appBackgroundColor,
         centerTitle: true,
         title: text(
@@ -154,7 +156,7 @@ class Verifyotpscreen extends StatelessWidget {
 
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => DashBoard()),
+                        MaterialPageRoute(builder: (_) => NavDashboardScreen()),
                       );
 
                     } else {
