@@ -1,5 +1,7 @@
 import 'package:NG.APP.Property/screens/branchScreens/editBranchScreen.dart';
 import 'package:NG.APP.Property/screens/navDashBoard.dart';
+import 'package:NG.APP.Property/screens/roomCreation.dart';
+import 'package:NG.APP.Property/screens/roomView.dart';
 import 'package:NG.APP.Property/screens/splashScreen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -27,7 +29,7 @@ class MyApp extends StatelessWidget {
           home: child,
         );
       },
-      child: Splashscreen(),
+      child: RoomCreationScreen(),
     );
   }
 }

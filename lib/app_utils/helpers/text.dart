@@ -66,7 +66,7 @@ class CommonButton extends StatelessWidget {
         backgroundColor: color,
         foregroundColor: textColor,
         padding: padding,
-        elevation: 20,
+        elevation: 5,
         shadowColor: Colors.black,
         shape: RoundedRectangleBorder(borderRadius: borderRadius),
       ),
