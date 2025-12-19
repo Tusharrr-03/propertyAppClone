@@ -73,7 +73,7 @@ class _BranchFormState extends State<BranchForm> {
 
     setState(() {
       blocks.add({
-        "name": widget.blockController.text.trim(),
+        "blockname": widget.blockController.text.trim(),
         "floors": widget.floorController.text.trim(),
       });
     });
@@ -263,7 +263,7 @@ class _BranchFormState extends State<BranchForm> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          "${b['name']} (${b['floors']} Floors)",
+                          "${b['blockname']} (${b['floors']} Floors)",
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -391,7 +391,7 @@ class _BranchFormState extends State<BranchForm> {
               text: "${widget.buttonTitle}",
               onPressed: () {
                 if (widget.onPressed != null) {
-                  widget.onPressed!(blocks); // 🔥 BLOCKS SENT TO PARENT
+                  widget.onPressed!(blocks); // BLOCKS SENT TO PARENT
                 }
               },
               fontFamily: FontFamily.poppinsBold,
