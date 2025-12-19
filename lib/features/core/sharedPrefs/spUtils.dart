@@ -6,6 +6,7 @@ class SpUtil {
   //pref- value
   static const String IS_LOGGED_IN = 'is_logged_in';
   static const String ACCESS_TOKEN = "access_token";
+  static const String UPDATED_ACCESS_TOKEN = "updated_access_token";
   static const String USERPHONE = "userPhone";
 
 

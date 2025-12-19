@@ -20,14 +20,14 @@ class ApiHelper {
     mHeaders ??= {};
     mHeaders['Content-Type'] = 'application/json';
 
-    if (!isAuth) {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(SpUtil.ACCESS_TOKEN);
-
-      if (token != null && token.isNotEmpty) {
-        mHeaders['Authorization'] = 'Bearer $token';
-      }
-    }
+    // if (!isAuth) {
+    //   final prefs = await SharedPreferences.getInstance();
+    //   final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+    //
+    //   if (token != null && token.isNotEmpty) {
+    //     mHeaders['Authorization'] = 'Bearer $token';
+    //   }
+    // }
 
     debugPrint("POST URL => $url");
     debugPrint("POST HEADERS => $mHeaders");
@@ -55,14 +55,14 @@ class ApiHelper {
     mHeaders ??= {};
     mHeaders['Content-Type'] = 'application/json';
 
-    if (!isAuth) {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(SpUtil.ACCESS_TOKEN);
-
-      if (token != null && token.isNotEmpty) {
-        mHeaders['Authorization'] = 'Bearer $token';
-      }
-    }
+    // if (!isAuth) {
+    //   final prefs = await SharedPreferences.getInstance();
+    //   final token = prefs.getString(SpUtil.ACCESS_TOKEN);
+    //
+    //   if (token != null && token.isNotEmpty) {
+    //     mHeaders['Authorization'] = 'Bearer $token';
+    //   }
+    // }
 
     debugPrint("POST URL => $url");
     debugPrint("POST HEADERS => $mHeaders");
