@@ -8,4 +8,7 @@ class AppUrls{
   static const String getPgHostelUrl = baseUrl + "Shared/GetAppConfiguration?configurationType=pg_hostel_type";
   static const String getPropertyTypeUrl = baseUrl + "Shared/GetAppConfiguration?configurationType=property_type";
   static const String getDashBoardUrl = baseUrl + "Property/GetBranchProperty";
+  static const String getFloorUrl = baseUrl + 'Property/GetFloorNo';
+  static const String getRoomStatusUrl = baseUrl + 'Shared/GetAppConfiguration?configurationType=room_status';
+  static const String getBuildingOverViewUrl = baseUrl + 'Property/GetBuildingOverview';
 }

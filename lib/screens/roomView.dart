@@ -2,9 +2,27 @@ import 'package:NG.APP.Property/app_utils/helpers/colors.dart';
 import 'package:NG.APP.Property/app_utils/helpers/fontFamily.dart';
 import 'package:NG.APP.Property/app_utils/helpers/text.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class RoomViewScreen extends StatelessWidget {
-  const RoomViewScreen({super.key});
+import '../features/core/apiUtils/apiHelper.dart';
+import '../features/core/apiUtils/appUrls.dart';
+import '../features/core/sharedPrefs/spUtils.dart';
+
+class RoomViewScreen extends StatefulWidget {
+  final int branchId;
+  final dynamic blockId;
+  RoomViewScreen({super.key, required this.branchId, required this.blockId});
+
+  @override
+  State<RoomViewScreen> createState() => _RoomViewScreenState();
+}
+
+class _RoomViewScreenState extends State<RoomViewScreen> {
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
